@@ -72,7 +72,7 @@ def build_model(spec, lut):
     if np.any(cam<-1) or np.any(valid&((cam>=spec.cameras)|(y<0)|(y>=spec.image_h)|(x<0)|(x>=spec.image_w))):raise ValueError("LUT out of range")
     fh=(spec.image_h+spec.stride-1)//spec.stride;fw=(spec.image_w+spec.stride-1)//spec.stride
     idx=np.where(valid,cam*fh*fw+(y//spec.stride)*fw+x//spec.stride,0).astype(np.int64)
-    weights=valid.astype(np.float32)/np.maximum(valid.sum(axis=0,keepdims=True),1)
+    weights=(valid.astype(np.float32)/np.maximum(valid.sum(axis=0,keepdims=True),1)).astype(np.float32)
     def stack(cin,blocks,stride):
         layers=[]
         for i in range(blocks):
@@ -86,6 +86,9 @@ def build_model(spec, lut):
             self.bev_encoder=stack(spec.width,spec.bev_blocks,1)
             self.cls=nn.Conv2d(spec.width,spec.classes,1)
             self.distance=nn.Sequential(nn.Conv2d(spec.width,1,1),nn.ReLU())
+            # Predict a normalized range, then convert to metres. Positive initial bias
+            # avoids an initially dead ReLU distance head.
+            nn.init.constant_(self.distance[0].bias,0.5)
             self.register_buffer("indices",torch.from_numpy(idx.reshape(-1)))
             self.register_buffer("weights",torch.from_numpy(weights.reshape(1,1,*weights.shape)))
         def forward(self,image):
@@ -95,5 +98,5 @@ def build_model(spec, lut):
             p=torch.index_select(f,2,self.indices).reshape(b,spec.width,len(lut),spec.bev_h,spec.bev_w)
             p=(p*self.weights).sum(dim=2)
             z=self.bev_encoder(p)
-            return self.cls(z),self.distance(z)
+            return self.cls(z),self.distance(z)*30.0
     return BEV()

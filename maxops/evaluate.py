@@ -40,7 +40,7 @@ class Evaluator:
         tags=np.asarray(labels.get("scenario",[])).reshape(-1)
         if tags.size and tags.dtype.kind not in ("U","S"):raise ValueError("Scenario tags must be strings")
         for tag in sorted(set(map(str,tags))):
-            if not tag or len(tag)>128:raise ValueError("Invalid scenario tag")
+            if not tag or tag=="overall" or len(tag)>128:raise ValueError("Invalid scenario tag")
             self.groups[tag].add(*args)
     def report(self):
         overall=self.all.report();groups={k:v.report() for k,v in self.groups.items()};fail=[]
@@ -56,4 +56,6 @@ class Evaluator:
                 for m,field in (("max_mae_m","mae_m"),("max_rmse_m","rmse_m")):
                     if m in limits and (d.get(field) is None or d[field]>limits[m]):fail.append(f"{name}: {band} {field}")
         if overall["iou"] is None:fail.append("overall: no positive union")
+        if not overall["positive_cells"]:fail.append("overall: no positive ground truth")
+        elif overall["recall"]==0:fail.append("overall: no true positive detections")
         return {"overall":overall,"scenarios":groups,"pass":not fail,"failures":fail,"metric_kind":"occupancy_cell_perception_not_ncap_score"}

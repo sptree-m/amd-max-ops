@@ -25,12 +25,13 @@ def snapshot(root,name):
         if isinstance(r,dict) and type(r.get("trial")) is int:current[r["trial"]]=r
     for r in history:
         if isinstance(r,dict) and type(r.get("trial")) is int:current.setdefault(r["trial"],r)
+    cpu_mode=read_json(path/"config.json",{}).get("cpu_only") is True
     def safe(r):
         if not isinstance(r,dict):return None
-        n=r.get("npu") or {}
+        n=r.get("cpu" if cpu_mode else "npu") or {}
         b=r.get("budget") or {}
-        return {"trial":r.get("trial"),"status":r.get("status"),"design":r.get("design"),"gops":b.get("gops_per_frame"),"tops":b.get("required_tops_at_fps"),"p95":n.get("p95_ms"),"p99":n.get("p99_ms"),"iou":n.get("score"),"evaluation":n.get("evaluation"),"precision":n.get("precision"),"eligible":n.get("eligible")}
-    return {"campaign":name,"trials":[safe(current[k]) for k in sorted(current)],"best":safe(read_json(path/"best.json",None))}
+        return {"trial":r.get("trial"),"status":r.get("status"),"design":r.get("design"),"gops":b.get("gops_per_frame"),"tops":b.get("required_tops_at_fps"),"p95":n.get("p95_ms"),"p99":n.get("p99_ms"),"iou":n.get("score"),"evaluation":n.get("evaluation"),"precision":n.get("precision"),"eligible":False if cpu_mode else n.get("eligible")}
+    return {"campaign":name,"mode":"cpu_debug" if cpu_mode else "npu","trials":[safe(current[k]) for k in sorted(current)],"best":safe(read_json(path/"best.json",None)) if not cpu_mode else None,"cpu_debug_best":safe(read_json(path/"cpu_debug_best.json",None)) if cpu_mode else None}
 
 def serve(root,port=8765):
     root=Path(root).resolve()

@@ -1,0 +1,151 @@
+{
+  "source": "PandaSet by Scale AI and Hesai",
+  "license": "CC BY 4.0",
+  "source_url": "https://pandaset.org/",
+  "mirror": "https://huggingface.co/datasets/georghess/pandaset/resolve/main/pandaset.zip",
+  "sha256": {
+    "001/camera/front_camera/00.jpg": "1caf864f3eeb30ef72bc84980b2a772038a43d15b439a6d551a92048341cdec2",
+    "001/camera/front_camera/20.jpg": "ac938aa21d7a4786fd0bc4463fbf753c741cc31023491f86b88238b33678861b",
+    "001/camera/front_camera/intrinsics.json": "eac14a7586fb59fca2fe371846757796593880564e99cb98d4d1ef95542db4b3",
+    "001/camera/front_camera/poses.json": "5b0b70a78b4a1dd9f23f5bbf9c78bba19bc31e86103a38c56a479b9401d74a2f",
+    "001/lidar/00.pkl.gz": "30a02efa2d69ab4612a4cf067b8aae2c5909ce37aa629c8692752ab721c6ec0d",
+    "001/lidar/20.pkl.gz": "038dc1d3525e31e71e850136e128886ea46ebd0d8229df88254d1b0a596add1b",
+    "001/lidar/poses.json": "39c9c73c3026d4d25e26d67ce4510f2e4b451e91a6c6fb9a55f8e73e51d3dcd1",
+    "002/camera/front_camera/00.jpg": "39a8a37462344360a7f9c68abb1300cc560d40373ec496a40f2bd84b8efc61c6",
+    "002/camera/front_camera/20.jpg": "c023a9e5f13d596242b7aa59b7c5f288573c1e3db81054a960a98707fe5acd5a",
+    "002/camera/front_camera/intrinsics.json": "eac14a7586fb59fca2fe371846757796593880564e99cb98d4d1ef95542db4b3",
+    "002/camera/front_camera/poses.json": "bdbfb00b5cf1cb6fe14e7cab572955c0d659b8478e03503d2ca9a0b457fd0cae",
+    "002/lidar/00.pkl.gz": "eac34fccaf97b924c2e503787888428c0d508ee3d8ca73e54658a58c82a3cf42",
+    "002/lidar/20.pkl.gz": "6f176aae2e9ee4eadebeb2b6fcf2042651f3bed8f0793a389d3da4a5d67a75e6",
+    "002/lidar/poses.json": "fb6f9e6331f14c9eccd90ac75294e99a27e477b3afb6eec9f7636f103de28b98",
+    "003/camera/front_camera/00.jpg": "06a222c275b6495636ade8ef47b3ccb05fb590c9b95083902b299ce66e54c7c1",
+    "003/camera/front_camera/20.jpg": "93edf5a165a119ed22b5e204a9b1c152aed9f617b23613d420a12953af61402c",
+    "003/camera/front_camera/intrinsics.json": "eac14a7586fb59fca2fe371846757796593880564e99cb98d4d1ef95542db4b3",
+    "003/camera/front_camera/poses.json": "8122083eccf08a96de88cfdd45bf97ec3092f7bae3a0f04b2599a664d4035011",
+    "003/lidar/00.pkl.gz": "f6ff0137367d4ab24aa0e23d24599e91ee5c660cc5814ebe44e1092b1a184f8d",
+    "003/lidar/20.pkl.gz": "2c9c268a2b1328661d5b9c0679f5dbe46e7cd6aaf7a02cef40f084be09ccffbb",
+    "003/lidar/poses.json": "f3813ddc24d8bb08ae034b4693c6b80268323e2bb47a00424d868847b75c819b",
+    "004/camera/front_camera/00.jpg": "1c3e2bdf732a6b73feb5950c08ea7add8425e09a88021a242d97c63943c905e8",
+    "004/camera/front_camera/20.jpg": "dbed6471b274255d4a7d6610c67b8a07e8663b47c211275fa6ffc0b6fe3a3947",
+    "004/camera/front_camera/intrinsics.json": "eac14a7586fb59fca2fe371846757796593880564e99cb98d4d1ef95542db4b3",
+    "004/camera/front_camera/poses.json": "e6fc16fd2c40c3b1e8b4c6c7620016d66dec92ee071e59ed941139e5abf11782",
+    "004/lidar/00.pkl.gz": "a1c88e6c3321cd28846dbc7c528f30bf765489a9b0242223374f35eaf7856ec3",
+    "004/lidar/20.pkl.gz": "a82f6de46f66acac376e71ee786405c6bc7a2bbf0fd42413502682d3ac90a96f",
+    "004/lidar/poses.json": "71621f08d2e7866355b00df2a7d5a337d96e551a53b6b89117edd7da29e792bc",
+    "005/camera/front_camera/00.jpg": "84248a7eb1d103906bc0a06b4d5822cb36edb83c5e7a100c4dad6bcf8e01ef85",
+    "005/camera/front_camera/20.jpg": "9fa2b41c7a04e3212f6e67814fed4358c8d883f7c2d34777273b8ddd66d17b74",
+    "005/camera/front_camera/intrinsics.json": "eac14a7586fb59fca2fe371846757796593880564e99cb98d4d1ef95542db4b3",
+    "005/camera/front_camera/poses.json": "4c0689ca4a2bd413e127192f397f343535ef3c45d8b00fa37f551ad2b8568e47",
+    "005/lidar/00.pkl.gz": "870bd8339a14f47856e87a7b1c83f3f8b37d28843002cc9e16ab7f4ae9b72b4e",
+    "005/lidar/20.pkl.gz": "519fee3ff87cd3a4c368a847d69106df1ccdf2a2f08c4a136f7086ef6a630b93",
+    "005/lidar/poses.json": "a878f25a00bbac4922ec3af59827d3f535c1ab50b2aa8afd5c7682f3f54b9f2b"
+  },
+  "conversion": {
+    "source": "PandaSet",
+    "approximate_camera_height_m": 2.0,
+    "grid": [
+      2.0,
+      34.0,
+      -16.0,
+      16.0,
+      32,
+      32
+    ],
+    "image_hw": [
+      64,
+      96
+    ],
+    "samples": [
+      {
+        "split": "train",
+        "scene": "001",
+        "frame": 0,
+        "points": 169171,
+        "ground_cells": 357,
+        "occupied_cells": 59,
+        "unknown_cells": 608
+      },
+      {
+        "split": "train",
+        "scene": "001",
+        "frame": 20,
+        "points": 172850,
+        "ground_cells": 144,
+        "occupied_cells": 178,
+        "unknown_cells": 702
+      },
+      {
+        "split": "validation",
+        "scene": "002",
+        "frame": 0,
+        "points": 166768,
+        "ground_cells": 160,
+        "occupied_cells": 164,
+        "unknown_cells": 700
+      },
+      {
+        "split": "validation",
+        "scene": "002",
+        "frame": 20,
+        "points": 166855,
+        "ground_cells": 210,
+        "occupied_cells": 134,
+        "unknown_cells": 680
+      },
+      {
+        "split": "calibration",
+        "scene": "003",
+        "frame": 0,
+        "points": 176108,
+        "ground_cells": 43,
+        "occupied_cells": 381,
+        "unknown_cells": 600
+      },
+      {
+        "split": "calibration",
+        "scene": "003",
+        "frame": 20,
+        "points": 179994,
+        "ground_cells": 338,
+        "occupied_cells": 98,
+        "unknown_cells": 588
+      },
+      {
+        "split": "eval",
+        "scene": "004",
+        "frame": 0,
+        "points": 173456,
+        "ground_cells": 74,
+        "occupied_cells": 383,
+        "unknown_cells": 567
+      },
+      {
+        "split": "eval",
+        "scene": "004",
+        "frame": 20,
+        "points": 174123,
+        "ground_cells": 86,
+        "occupied_cells": 393,
+        "unknown_cells": 545
+      },
+      {
+        "split": "holdout",
+        "scene": "005",
+        "frame": 0,
+        "points": 164291,
+        "ground_cells": 280,
+        "occupied_cells": 125,
+        "unknown_cells": 619
+      },
+      {
+        "split": "holdout",
+        "scene": "005",
+        "frame": 20,
+        "points": 164736,
+        "ground_cells": 157,
+        "occupied_cells": 116,
+        "unknown_cells": 751
+      }
+    ]
+  }
+}

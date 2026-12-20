@@ -14,3 +14,13 @@ class TestDashboard(unittest.TestCase):
                 self.assertIn(b"AMD Max Ops",urllib.request.urlopen(base+"/").read())
                 with self.assertRaises(ValueError):snapshot(root,"../")
             finally:s.shutdown();s.server_close();th.join()
+
+    def test_cpu_debug_not_npu_best(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);name="20261220-120000-123";p=root/name;p.mkdir()
+            r={"trial":0,"cpu":{"p95_ms":5,"precision":"cpu"},"status":"cpu_debug_ok"}
+            dump(p/"config.json",{"cpu_only":True});dump(p/"history.json",[r])
+            dump(p/"best.json",None);dump(p/"cpu_debug_best.json",r)
+            s=snapshot(root,name)
+            self.assertIsNone(s["best"]);self.assertFalse(s["cpu_debug_best"]["eligible"])
+            self.assertEqual(s["mode"],"cpu_debug")

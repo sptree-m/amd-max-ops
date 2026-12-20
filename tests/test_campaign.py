@@ -22,7 +22,7 @@ class TestCampaign(unittest.TestCase):
             def evaluate(model,folder,cfg,dataset,precision_opt=None,split="eval"):
                 w=int(Path(model).parent.name); calls.append((w,split,precision_opt))
                 scores={16:.8,8:.6,24:.79};speed={16:20,8:5,24:10}
-                return {"score":scores[w],"p95_ms":speed[w],"precision":"bf16","opt":1},{"score":.8},"synthetic-test"
+                return {"eligible":True,"score":scores[w],"p95_ms":speed[w],"precision":"bf16","opt":1},{"score":.8},"synthetic-test"
             with patch.object(sys,"argv",["pipeline",str(p/"config.json"),"--holdout"]),patch("maxops.pipeline.submit",submit),patch("maxops.pipeline.wait",wait),patch("maxops.pipeline.eval_model",evaluate):
                 cli()
             root=next((p/"campaigns").iterdir());best=json.loads((root/"best.json").read_text())

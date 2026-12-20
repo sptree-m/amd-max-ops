@@ -107,17 +107,23 @@ python -m maxops.dashboard --root campaigns --port 8765
 python examples/make_training_demo.py
 # Terminal 1 (実験用、GPUがなければCPUを明示)
 python -m maxops.queue --queue shared/queue --dataset data/scene_dataset --epochs 3 --device cpu
-# Terminal 2 (NPU SDK)
-python -m maxops.pipeline configs/pipeline.json
+# Terminal 2 (CPU検証のみ。AMD SDKで実機評価する場合は --cpu-only を外す)
+python -m maxops.pipeline configs/pipeline.json --cpu-only --holdout
 # Terminal 3
 python -m maxops.dashboard
 ```
 
 合成データはインターフェース確認用であり、3エポックで精度基準に達する保証はありません。精度が不足していれば候補は採用されません。
 
-## 実装・検証範囲
+## 実機なしの検証（Step 7）
 
-- Step 0〜6を段階コミット。
-- 標準ライブラリ/NumPyのユニットテスト、構文検査、HTTP応答検査、外部GPU/NPUをモックした全体選択フロー（holdoutの固定条件確認）を実行。PyTorch導入環境で有効になるforward/backwardテストも用意。
-- PyTorch/ONNX/AMD NPUランタイム・別GPU機材・Qwen APIは作成環境にないため、学習、量子化、実機実行、API通信は未検証です。最初にSDK quicktest→簡易BEV→合成学習→実データ、の順で受入試験を実施してください。
-- 実験ディレクトリと秘密ファイル、モデル重み、データはGit対象外。公開リポジトリには架空の設定例のみ。
+`--cpu-only` を指定すると学習・学習キュー・ONNX変換・CPU推論・反復精度評価を実行できます。
+CPU結果は参考比較専用の `cpu_debug_best.json` に保存し、NPU採用を示す `best.json` は null。
+ダッシュボードにもCPUデバッグと明示します。単体の `lab.py run CONFIG --cpu-only` も利用可能です。
+
+- [検証報告・再現手順](docs/validation.md)：実際のPyTorch/ONNX/ORT CPU/QDQ試験、合成データおよび公開PandaSet（5シーン10フレーム）。
+- [PandaSet取得ファイルのチェックサム・分割](docs/pandaset_sample.json)：同じ35ファイルをダウンロードし、元データはGitに含めません。
+- `python -m unittest discover -s tests -v` で回帰試験。CPU依存は `requirements-cpu.txt`。AMD SDK環境には上書きインストールしないこと。
+- GitHub ActionsにCPU試験を追加。PandaSetは少量の簡易教師ラベルによる接続検証であり、実データ精度は不合格。実機NPU、別GPU機材、Claude Code/Qwen実API、AMD Quark量子化は未検証です。
+
+実験ディレクトリと秘密ファイル、モデル重み、データはGit対象外。公開リポジトリにはコード・設定例・検証報告のみ。

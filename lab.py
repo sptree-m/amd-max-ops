@@ -22,6 +22,15 @@ def load_sample(path):
     with np.load(path, allow_pickle=False) as data:
         return {k:data[k] for k in data.files if not k.startswith("gt__")}
 
+def input_digest(path):
+    """Hash tensor content, not ZIP metadata or ground-truth labels."""
+    h=hashlib.sha256()
+    for name,value in sorted(load_sample(path).items()):
+        x=np.ascontiguousarray(value)
+        h.update(json.dumps([name,x.shape,x.dtype.str]).encode())
+        h.update(x.tobytes())
+    return h.digest()
+
 def feeds(session, path):
     data = load_sample(path)
     names = {i.name for i in session.get_inputs()}
@@ -137,6 +146,7 @@ def worker(job):
     dump(t/"measurement.json",result)
     # Separate diagnostic session; its timings never enter the ranking.
     if precision!="cpu":
+        print("MAXOPS_DIAGNOSTIC_SESSION_START",flush=True)
         try:
             d=make_session(model,t,precision,job["opt"],True,job.get("analyze",False) and precision=="bf16")
             d.run(None,data[0]); profile=d.end_profiling()
@@ -146,7 +156,7 @@ def worker(job):
 
 def npu_evidence(log, profile=None):
     # AMD quicktest documents this execution statistic. Merely registering EP is insufficient.
-    counts=re.findall(r"Actually running on NPU\s*[:=]?\s*(\d+)",log,re.I)
+    counts=re.findall(r"Actually running on NPU\s*[:=]?\s*(\d+)",log.split("MAXOPS_DIAGNOSTIC_SESSION_START",1)[0],re.I)
     if counts and max(map(int,counts))>0: return "confirmed_log"
     if profile and Path(profile).is_file():
         try:
@@ -158,11 +168,13 @@ def npu_evidence(log, profile=None):
     return "unverified"
 
 def admissible(r, base, cfg):
-    if r.get("status")!="ok" or r.get("npu_evidence")!="confirmed_log": return False
+    if r.get("precision")=="cpu" or r.get("status")!="ok" or r.get("npu_evidence")!="confirmed_log": return False
     if r.get("evaluation",{}).get("pass") is False:return False
+    if any(not isinstance(r.get(k),(int,float)) or not np.isfinite(r[k]) for k in ("max_nrmse","min_cos","p95_ms")):return False
+    if r["p95_ms"]<=0:return False
     if r["max_nrmse"]>cfg["max_nrmse"] or r["min_cos"]<cfg["min_cos"]: return False
     if base["score"] is not None:
-        if r["score"] is None or r["score"]<base["score"]-cfg["max_score_drop"]: return False
+        if r["score"] is None or not np.isfinite(r["score"]) or not np.isfinite(base["score"]) or r["score"]<base["score"]-cfg["max_score_drop"]: return False
     return True
 
 def run_cmd(cmd,cwd,log,timeout,env=None,stdin=None):
@@ -179,7 +191,7 @@ def launch(job, timeout):
     try:
         run_cmd([sys.executable,str(ROOT/"lab.py"),"_worker",str(t/"job.json")],t,t/"worker.log",timeout)
         r=json.loads((t/"measurement.json").read_text())
-        r.update(status="ok",trial=t.name,npu_evidence=npu_evidence((t/"worker.log").read_text(errors="replace"),r.get("profile")))
+        r.update(status="ok",trial=t.name,npu_evidence="not_applicable" if job["precision"]=="cpu" else npu_evidence((t/"worker.log").read_text(errors="replace"),r.get("profile")))
     except Exception as e:
         r={"trial":t.name,"precision":job["precision"],"opt":job["opt"],"status":"error","reason":str(e)}
     dump(t/"result.json",r);return r
@@ -205,7 +217,7 @@ def agent_propose(run, i, model, results, cfg):
 
 def main():
     p=argparse.ArgumentParser(); sp=p.add_subparsers(dest="action",required=True)
-    a=sp.add_parser("run");a.add_argument("config");a.add_argument("--agent",action="store_true");a.add_argument("--execute-agent-code",action="store_true")
+    a=sp.add_parser("run");a.add_argument("config");a.add_argument("--agent",action="store_true");a.add_argument("--execute-agent-code",action="store_true");a.add_argument("--cpu-only",action="store_true")
     a=sp.add_parser("_worker");a.add_argument("job")
     a=sp.add_parser("check")
     args=p.parse_args()
@@ -216,6 +228,7 @@ def main():
         if shutil.which("xrt-smi"): subprocess.run(["xrt-smi","examine"],check=False)
         return
     cfg=json.loads(Path(args.config).read_text())
+    if args.cpu_only and args.agent:raise ValueError("CPU-only mode does not search NPU variants")
     if not cfg["precisions"] or not set(cfg["precisions"])<= {"bf16","int8"}: raise ValueError("Invalid precisions")
     for key in ("warmup","runs","eval_limit","calibration_limit","timeout_sec"):
         if type(cfg[key]) is not int or cfg[key]<=0: raise ValueError(f"Invalid {key}")
@@ -223,8 +236,8 @@ def main():
     resolve=lambda p: str((cwd/p).resolve())
     model=Path(resolve(cfg["model"])); run=Path(resolve(cfg["output"]))/(time.strftime("%Y%m%d-%H%M%S")+f"-{os.getpid()}");run.mkdir(parents=True)
     ev=samples(resolve(cfg["eval_dir"]),cfg["eval_limit"])
-    ca=samples(resolve(cfg["calibration_dir"]),cfg["calibration_limit"]) if "int8" in cfg["precisions"] else []
-    if set(ev)&set(ca) or {hashlib.sha256(x.read_bytes()).digest() for x in ev}&{hashlib.sha256(x.read_bytes()).digest() for x in ca}: raise ValueError("Calibration/evaluation overlap")
+    ca=samples(resolve(cfg["calibration_dir"]),cfg["calibration_limit"]) if "int8" in cfg["precisions"] and not args.cpu_only else []
+    if set(ev)&set(ca) or {input_digest(x) for x in ev}&{input_digest(x) for x in ca}: raise ValueError("Calibration/evaluation overlap")
     dump(run/"config_snapshot.json",cfg)
     dump(run/"manifest.json",{"model_sha256":hashlib.sha256(model.read_bytes()).hexdigest(),
          "python":sys.version,"eval_files":list(map(str,ev)),"calibration_files":list(map(str,ca))})
@@ -232,6 +245,11 @@ def main():
     base=launch(dict(job,trial=str(run/"baseline"),precision="cpu",opt=0,reference=True),cfg["timeout_sec"])
     if base["status"]!="ok": raise RuntimeError(f"Baseline failed: {base}")
     job.update(reference=False,refdir=str(run/"baseline"));results=[]
+    if args.cpu_only:
+        r=launch(dict(job,trial=str(run/"cpu-repeat"),precision="cpu",opt=0),cfg["timeout_sec"])
+        dump(run/"cpu_repeat.json",r);publish(run,[],base,cfg)
+        if r["status"]!="ok" or r["max_nrmse"]>1e-6 or r["min_cos"]<.999999:raise RuntimeError("CPU repeat failed")
+        print("CPU-only results:",run);return
     for precision in cfg["precisions"]:
         for opt in cfg[f"{precision}_opts"]:
             r=launch(dict(job,trial=str(run/f"{len(results):03}-{precision}-{opt}"),precision=precision,opt=opt),cfg["timeout_sec"])

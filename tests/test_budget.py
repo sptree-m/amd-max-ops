@@ -8,5 +8,5 @@ class TestBudget(unittest.TestCase):
         self.assertEqual(a["budget_ops_per_frame"],50e9);self.assertGreater(a["ops_per_frame"],2*a["macs"]);self.assertTrue(a["pass"])
         self.assertFalse(estimate(d,peak_tops=1e-8)["pass"])
     def test_selection(self):
-        h=[{"status":"ok","npu":{"score":.7,"p95_ms":1}},{"status":"ok","npu":{"score":.895,"p95_ms":10}},{"status":"ok","npu":{"score":.90,"p95_ms":12}}]
+        h=[{"status":"ok","npu":{"eligible":True,"score":.7,"p95_ms":1}},{"status":"ok","npu":{"eligible":True,"score":.895,"p95_ms":10}},{"status":"ok","npu":{"eligible":True,"score":.90,"p95_ms":12}}]
         self.assertEqual(summary(h,.9,.01),h[1]);self.assertIsNone(summary(h,None,.01))
