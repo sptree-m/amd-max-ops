@@ -1,0 +1,9 @@
+{
+ "requirements": {
+   "overall":{"min_frames":16,"min_iou":0.5,"min_recall":0.65,"distance":{"all":{"min_count":16,"max_rmse_m":5}}},
+   "CCRs":{"min_frames":2,"min_recall":0.65},
+   "CPNA":{"min_frames":2,"min_recall":0.65},
+   "night":{"min_frames":2,"min_iou":0.4},
+   "occluded":{"min_frames":2,"min_recall":0.5}
+ }
+}

@@ -105,6 +105,10 @@ def worker(job):
     # Measure accuracy separately, no profiling overhead or disk I/O in latency.
     normalized=[]; cos=[]; values=[]
     metric=score_fn(job.get("metric"))
+    evaluator=None
+    if job.get("evaluation") is not None:
+        from maxops.evaluate import Evaluator
+        evaluator=Evaluator(job["evaluation"])
     for idx,(p,x) in enumerate(zip(paths,data)):
         out=dict(zip(names,s.run(None,x)))
         if job["reference"]:
@@ -114,17 +118,22 @@ def worker(job):
                 if set(base.files)!=set(out): raise ValueError("Output names changed")
                 for name in names:
                     r,c=compare(base[name],out[name]); normalized.append(r);cos.append(c)
-        if metric:
+        if metric or evaluator is not None:
             with np.load(p,allow_pickle=False) as z:
                 labels={k[4:]:z[k] for k in z.files if k.startswith("gt__")}
-            v=float(metric(out,labels))
-            if not np.isfinite(v): raise ValueError("Nonfinite metric")
-            values.append(v)
+            if evaluator is not None:evaluator.add(out,labels)
+            if metric:
+                v=float(metric(out,labels))
+                if not np.isfinite(v): raise ValueError("Nonfinite metric")
+                values.append(v)
     result={"precision":precision,"opt":job["opt"],"model":str(model),"source_model":job["model"],"compile_sec":compile_sec,"quantize_sec":qsec,
             "p50_ms":float(np.percentile(timings,50)),"p95_ms":float(np.percentile(timings,95)),
             "p99_ms":float(np.percentile(timings,99)),"mean_ms":float(np.mean(timings)),
             "max_nrmse":max(normalized,default=0.),"min_cos":min(cos,default=1.),
             "score":float(np.mean(values)) if values else None,"eval_samples":len(paths),"runs":len(timings)}
+    if evaluator is not None:
+        result["evaluation"]=evaluator.report()
+        result["score"]=result["evaluation"]["overall"]["iou"]
     dump(t/"measurement.json",result)
     # Separate diagnostic session; its timings never enter the ranking.
     if precision!="cpu":
@@ -150,6 +159,7 @@ def npu_evidence(log, profile=None):
 
 def admissible(r, base, cfg):
     if r.get("status")!="ok" or r.get("npu_evidence")!="confirmed_log": return False
+    if r.get("evaluation",{}).get("pass") is False:return False
     if r["max_nrmse"]>cfg["max_nrmse"] or r["min_cos"]<cfg["min_cos"]: return False
     if base["score"] is not None:
         if r["score"] is None or r["score"]<base["score"]-cfg["max_score_drop"]: return False
@@ -218,7 +228,7 @@ def main():
     dump(run/"config_snapshot.json",cfg)
     dump(run/"manifest.json",{"model_sha256":hashlib.sha256(model.read_bytes()).hexdigest(),
          "python":sys.version,"eval_files":list(map(str,ev)),"calibration_files":list(map(str,ca))})
-    job=dict(model=str(model),eval=list(map(str,ev)),calibration=list(map(str,ca)),warmup=cfg["warmup"],runs=cfg["runs"],metric=resolve(cfg["metric"]) if cfg.get("metric") else None,analyze=cfg.get("analyze",False))
+    job=dict(model=str(model),eval=list(map(str,ev)),calibration=list(map(str,ca)),warmup=cfg["warmup"],runs=cfg["runs"],metric=resolve(cfg["metric"]) if cfg.get("metric") else None,analyze=cfg.get("analyze",False),evaluation=cfg.get("evaluation"))
     base=launch(dict(job,trial=str(run/"baseline"),precision="cpu",opt=0,reference=True),cfg["timeout_sec"])
     if base["status"]!="ok": raise RuntimeError(f"Baseline failed: {base}")
     job.update(reference=False,refdir=str(run/"baseline"));results=[]
