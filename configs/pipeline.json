@@ -1,0 +1,12 @@
+{
+ "architecture":"architecture.json",
+ "dataset":"../data/scene_dataset",
+ "queue":"../shared/queue",
+ "output":"../campaigns",
+ "rounds":5,"train_timeout_sec":14400,"agent_timeout_sec":300,
+ "cross_model_iou_drop":0.02,
+ "grid":[{"width":8},{"width":24},{"stride":4},{"bev_blocks":1},{"kernel":1}],
+ "budget":{"fps":30,"peak_tops":3,"utilization":0.5},
+ "evaluation":{"requirements":{"overall":{"min_frames":4,"min_iou":0.5,"min_recall":0.6,"distance":{"all":{"min_count":4,"max_rmse_m":5}}}}},
+ "npu":{"precisions":["bf16","int8"],"bf16_opts":[1,2,3],"int8_opts":[0,2,3],"warmup":30,"runs":200,"eval_limit":64,"calibration_limit":64,"max_nrmse":0.15,"min_cos":0.98,"max_score_drop":0.01,"timeout_sec":1800,"analyze":true}
+}
