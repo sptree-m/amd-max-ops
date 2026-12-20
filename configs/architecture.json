@@ -1,0 +1,1 @@
+{"cameras":1,"image_h":64,"image_w":96,"bev_h":32,"bev_w":32,"classes":2,"width":16,"encoder_blocks":2,"bev_blocks":2,"stride":2,"kernel":3,"activation":"relu"}
