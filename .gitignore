@@ -4,3 +4,8 @@ data/
 examples/demo/
 __pycache__/
 *.pyc
+campaigns/
+shared/
+.venv/
+*.pt
+*.onnx
