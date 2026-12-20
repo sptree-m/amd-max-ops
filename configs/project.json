@@ -1,0 +1,13 @@
+{
+ "model":"../data/model.onnx",
+ "eval_dir":"../data/eval",
+ "calibration_dir":"../data/calibration",
+ "output":"../runs",
+ "precisions":["bf16","int8"],
+ "bf16_opts":[1,2,3],
+ "int8_opts":[0,1,2,3],
+ "warmup":30,"runs":300,"eval_limit":64,"calibration_limit":128,
+ "max_nrmse":0.10,"min_cos":0.99,"max_score_drop":0.01,
+ "metric":"../examples/occupancy_metric.py","timeout_sec":1800,"agent_timeout_sec":300,"agent_rounds":10,
+ "analyze":true
+}

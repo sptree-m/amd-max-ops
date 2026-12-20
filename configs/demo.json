@@ -1,0 +1,13 @@
+{
+ "model":"../examples/demo/model.onnx",
+ "eval_dir":"../examples/demo/eval",
+ "calibration_dir":"../examples/demo/calibration",
+ "output":"../runs",
+ "precisions":["bf16","int8"],
+ "bf16_opts":[1,2,3],
+ "int8_opts":[0,1,2,3],
+ "warmup":20,"runs":100,"eval_limit":16,"calibration_limit":32,
+ "max_nrmse":0.15,"min_cos":0.98,"max_score_drop":0.01,
+ "metric":null,"timeout_sec":600,"agent_timeout_sec":300,"agent_rounds":5,
+ "analyze":true
+}
