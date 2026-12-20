@@ -14,7 +14,7 @@ def submit(root,spec):
 
 def claim(root):
     for job in sorted(Path(root).glob("*")):
-        if not job.is_dir() or len(job.name)!=32 or any(c not in "0123456789abcdef" for c in job.name):continue
+        if not job.is_dir() or job.is_symlink() or len(job.name)!=32 or any(c not in "0123456789abcdef" for c in job.name):continue
         try:(job/"pending").rename(job/"claimed")
         except FileNotFoundError:continue
         dump(job/"state.json",{"state":"running","started":time.time(),"pid":os.getpid()})

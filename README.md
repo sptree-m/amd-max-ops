@@ -46,7 +46,7 @@ Qwenに送信するデータは構造仕様、集約指標と実験状態のみ�
 
 ## ステップ 2 — GPUサーバー
 
-GPU側に同じリポジトリを用意し、対象GPU向け公式PyTorch、NumPy、ONNXを導入します。NPU側とGPU側が読み書き可能な専用の共有キュー（NFS等）と、同じ内容のデータセットを用意します。実際の共有パスに configs/pipeline.json の queue/dataset を合わせます。単一または複数ワーカーで原子的なrenameによるclaimを使用します（POSIXファイルシステム必須、S3直接モック不可）。
+GPU側に同じリポジトリを用意し、対象GPU向け公式PyTorch、NumPy、ONNXを導入します。NPU側とGPU側が読み書き可能な専用の共有キュー（NFS等）と、同じ内容のデータセットを用意します。実際の共有パスに configs/pipeline.json の queue/dataset を合わせます。共有ディレクトリの書き込み権限は信頼できる実験アカウントに限定してください。単一または複数ワーカーで原子的なrenameによるclaimを使用します（POSIXファイルシステム必須、S3直接モック不可）。
 
 ```bash
 python -m maxops.queue --queue /shared/queue --dataset /shared/scene_dataset --epochs 20 --batch 4 --device cuda
@@ -118,6 +118,6 @@ python -m maxops.dashboard
 ## 実装・検証範囲
 
 - Step 0〜6を段階コミット。
-- 標準ライブラリ/NumPyのユニットテスト、構文検査、HTTP応答検査を実行。
+- 標準ライブラリ/NumPyのユニットテスト、構文検査、HTTP応答検査、外部GPU/NPUをモックした全体選択フロー（holdoutの固定条件確認）を実行。PyTorch導入環境で有効になるforward/backwardテストも用意。
 - PyTorch/ONNX/AMD NPUランタイム・別GPU機材・Qwen APIは作成環境にないため、学習、量子化、実機実行、API通信は未検証です。最初にSDK quicktest→簡易BEV→合成学習→実データ、の順で受入試験を実施してください。
 - 実験ディレクトリと秘密ファイル、モデル重み、データはGit対象外。公開リポジトリには架空の設定例のみ。
