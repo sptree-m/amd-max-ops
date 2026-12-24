@@ -36,11 +36,55 @@ def world_to_ego(points,pose,basis,height):
     camera=(np.asarray(points)[:,:3]-position)@rotation(pose)
     return camera@basis.T+np.array([0.,0.,height])
 
-def convert(source,output,scene_splits,frames=(0,20),height=2.0,grid=(2.,34.,-16.,16.,32,32),image_hw=(64,96)):
+def road_plane(ego):
+    """Experimental LiDAR teacher only. Fit z=ax+by+c in the fixed camera grid.
+
+    Use one low return per 2x2 m tile, so dense nearby scans cannot dominate.
+    Require support across the central corridor and reject implausible fits.
+    """
+    x, y, z = ego.T
+    region = (x >= 8) & (x < 32) & (abs(y) < 4) & (abs(z) < 1)
+    points = ego[region]
+    tile = np.floor(points[:, :2]/2).astype(int)
+    anchors = []
+    for key in np.unique(tile, axis=0):
+        group = points[(tile == key).all(axis=1)]
+        if len(group) >= 8:
+            anchors.append(group[np.argsort(group[:, 2])[len(group)//5]])
+    if len(anchors) < 8:
+        raise ValueError("Insufficient road support")
+    x, y, z = np.asarray(anchors).T
+    design = np.column_stack((x, y, np.ones_like(x)))
+    keep = np.ones(len(z), dtype=bool)
+    for _ in range(4):
+        if (keep.sum() < 8 or np.ptp(x[keep]) < 6 or np.ptp(y[keep]) < 3
+                or np.linalg.matrix_rank(design[keep]) < 3):
+            raise ValueError("Insufficient road coverage")
+        plane = np.linalg.lstsq(design[keep], z[keep], rcond=None)[0]
+        residual = z - design @ plane
+        median = np.median(residual)
+        keep = abs(residual - median) <= max(0.10, 3*np.median(abs(residual - median)))
+    if not np.isfinite(plane).all() or np.linalg.norm(plane[:2]) > .12 or abs(plane[2]) > .6:
+        raise ValueError("Implausible road plane")
+    return plane
+
+
+def relative_height(ego, plane):
+    """Keep BEV coordinates and the static image LUT unchanged."""
+    points = ego.copy()
+    points[:, 2] -= ego[:, :2] @ plane[:2] + plane[2]
+    return points
+
+
+def convert(source,output,scene_splits,frames=(0,20),height=2.0,grid=(2.,34.,-16.,16.,32,32),image_hw=(64,96), *, fit_road=False):
     from PIL import Image
     source=Path(source);output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    if fit_road and any(output.iterdir()):
+        raise ValueError("Fitted labels require a fresh output directory")
     if len(set(scene_splits.values()))!=len(scene_splits):raise ValueError("Scene reused across splits")
-    first=source/next(iter(scene_splits.values()))/"camera/front_camera"
+    if "train" not in scene_splits:
+        raise ValueError("A training scene must anchor the fixed LUT")
+    first=source/scene_splits["train"]/"camera/front_camera"
     read=lambda p:json.loads(p.read_text())
     intr=read(first/"intrinsics.json");basis=camera_basis(read(first/"poses.json")[frames[0]])
     with Image.open(first/f"{frames[0]:02}.jpg") as im:original_hw=im.height,im.width
@@ -56,16 +100,22 @@ def convert(source,output,scene_splits,frames=(0,20),height=2.0,grid=(2.,34.,-16
                 image=np.asarray(im.convert("RGB").resize(image_hw[::-1]),np.float32).transpose(2,0,1)[None,None]/255.
             points=np.load(source/scene/"lidar"/f"{f:02}.npy",allow_pickle=False)
             ego=world_to_ego(points,poses[f],basis,height)
+            if fit_road:
+                plane = road_plane(ego)
+                ego = relative_height(ego, plane)
             mask,distance=rasterize(ego,np.eye(4),grid)
             invisible=lut[0,:,:,0]<0;mask[invisible]=255;distance[invisible]=np.nan
             if not np.any(mask==1) or not np.any(mask==0):raise ValueError(f"No usable ground/obstacle labels: {scene}/{f}")
             np.savez_compressed(dest/f"{scene}-{f:02}.npz",image=image,gt__mask=mask,gt__distance=distance,gt__scenario=np.array(["pandaset"]))
             stats.append({"split":split,"scene":scene,"frame":f,"points":len(points),"ground_cells":int((mask==0).sum()),"occupied_cells":int((mask==1).sum()),"unknown_cells":int((mask==255).sum())})
+            if fit_road:
+                stats[-1]["road_plane_abc"] = plane.tolist()
     (output/"manifest.json").write_text(json.dumps({"source":"PandaSet","approximate_camera_height_m":height,"grid":grid,"image_hw":image_hw,"samples":stats},indent=2))
     return stats
 
 def cli():
     p=argparse.ArgumentParser();p.add_argument("source");p.add_argument("output");p.add_argument("--scenes",nargs=5,required=True);p.add_argument("--frames",nargs="+",type=int,default=[0,20]);p.add_argument("--height",type=float,default=2.0)
+    p.add_argument("--fit-road", action="store_true", help="Experimental per-frame LiDAR teacher, use a new output directory")
     a=p.parse_args()
-    print(json.dumps(convert(a.source,a.output,dict(zip(("train","validation","calibration","eval","holdout"),a.scenes)),a.frames,a.height),indent=2))
+    print(json.dumps(convert(a.source,a.output,dict(zip(("train","validation","calibration","eval","holdout"),a.scenes)),a.frames,a.height,fit_road=a.fit_road),indent=2))
 if __name__=="__main__":cli()

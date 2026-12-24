@@ -21,11 +21,11 @@ def claim(root):
         return job
     return None
 
-def process(job,dataset,epochs,batch,device,seed):
+def process(job,dataset,epochs,batch,device,seed,bev_bn=False):
     from .train import train_export
     try:
         spec=Design.from_dict(json.loads((job/"design.json").read_text()))
-        train_export(spec,dataset,job/"artifacts",epochs,batch,device,seed)
+        train_export(spec,dataset,job/"artifacts",epochs,batch,device,seed,bev_bn=bev_bn)
         dump(job/"state.json",{"state":"done","finished":time.time()})
     except Exception as exc:
         dump(job/"state.json",{"state":"failed","error":str(exc),"finished":time.time()})
@@ -46,11 +46,13 @@ def cli():
     p=argparse.ArgumentParser();p.add_argument("--queue",required=True);p.add_argument("--dataset",required=True)
     p.add_argument("--epochs",type=int,default=3);p.add_argument("--batch",type=int,default=4)
     p.add_argument("--device",default="cuda");p.add_argument("--seed",type=int,default=42);p.add_argument("--once",action="store_true")
+    p.add_argument("--bev-bn", action="store_true",
+                   help="Train with BEV batch normalization and a zero-initialized range kernel, fold for deployment")
     a=p.parse_args()
     if min(a.epochs,a.batch)<1:raise ValueError("Training bounds")
     while True:
         job=claim(a.queue)
-        if job:process(job,a.dataset,a.epochs,a.batch,a.device,a.seed)
+        if job:process(job,a.dataset,a.epochs,a.batch,a.device,a.seed,a.bev_bn)
         if a.once:return
         if not job:time.sleep(2)
 if __name__=="__main__":cli()

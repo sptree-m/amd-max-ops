@@ -1,0 +1,257 @@
+{
+  "source_files_verified": 21,
+  "frames": [
+    {
+      "frame": "001-00.npz",
+      "known": 416,
+      "visible": 543,
+      "unique_features": 237,
+      "mixed_features": 12,
+      "cells_at_mixed_features": 35,
+      "nearest_return_count": 59,
+      "outside_image": 1,
+      "centre_to_return_px_p50_p95": [
+        4.322385061849504,
+        10.314492904430436
+      ],
+      "centre_points": 2567,
+      "centre_z_p10_p50_p90_m": [
+        -0.13187781673404586,
+        -0.01186229780836534,
+        0.05622676962243977
+      ],
+      "original_to_fitted_0_1_255": [
+        [
+          357,
+          0,
+          0
+        ],
+        [
+          0,
+          58,
+          1
+        ],
+        [
+          37,
+          0,
+          571
+        ]
+      ],
+      "plane": [
+        -0.01695234800653064,
+        0.017000690696350535,
+        0.2556167112546413
+      ]
+    },
+    {
+      "frame": "001-20.npz",
+      "known": 322,
+      "visible": 543,
+      "unique_features": 188,
+      "mixed_features": 11,
+      "cells_at_mixed_features": 34,
+      "nearest_return_count": 178,
+      "outside_image": 1,
+      "centre_to_return_px_p50_p95": [
+        4.948221346985245,
+        14.554572027809296
+      ],
+      "centre_points": 3661,
+      "centre_z_p10_p50_p90_m": [
+        -0.19165828463237666,
+        -0.015538845833493742,
+        3.6506296233343787
+      ],
+      "original_to_fitted_0_1_255": [
+        [
+          140,
+          4,
+          0
+        ],
+        [
+          63,
+          115,
+          0
+        ],
+        [
+          30,
+          0,
+          672
+        ]
+      ],
+      "plane": [
+        0.008966294940606195,
+        0.07202572149311685,
+        -0.1877470287585597
+      ]
+    },
+    {
+      "frame": "002-00.npz",
+      "known": 324,
+      "visible": 543,
+      "unique_features": 205,
+      "mixed_features": 24,
+      "cells_at_mixed_features": 77,
+      "nearest_return_count": 164,
+      "outside_image": 2,
+      "centre_to_return_px_p50_p95": [
+        4.289846694825794,
+        17.077213023880848
+      ],
+      "centre_points": 763,
+      "centre_z_p10_p50_p90_m": [
+        -0.2054056595498257,
+        -0.1614490813320879,
+        0.46550305020431654
+      ],
+      "original_to_fitted_0_1_255": [
+        [
+          125,
+          3,
+          32
+        ],
+        [
+          22,
+          133,
+          9
+        ],
+        [
+          19,
+          0,
+          681
+        ]
+      ],
+      "plane": [
+        0.0033567666581919117,
+        0.051874192246698314,
+        -0.13741380788283583
+      ]
+    },
+    {
+      "frame": "002-20.npz",
+      "known": 344,
+      "visible": 543,
+      "unique_features": 212,
+      "mixed_features": 17,
+      "cells_at_mixed_features": 59,
+      "nearest_return_count": 134,
+      "outside_image": 1,
+      "centre_to_return_px_p50_p95": [
+        4.293372798745102,
+        16.452989351803662
+      ],
+      "centre_points": 5270,
+      "centre_z_p10_p50_p90_m": [
+        -0.15296901976129126,
+        0.5330381213814986,
+        1.3471356386670126
+      ],
+      "original_to_fitted_0_1_255": [
+        [
+          174,
+          2,
+          34
+        ],
+        [
+          28,
+          97,
+          9
+        ],
+        [
+          22,
+          0,
+          658
+        ]
+      ],
+      "plane": [
+        0.003440309575288933,
+        0.05099934574636372,
+        -0.14010982441510153
+      ]
+    },
+    {
+      "frame": "004-00.npz",
+      "known": 457,
+      "visible": 543,
+      "unique_features": 245,
+      "mixed_features": 9,
+      "cells_at_mixed_features": 31,
+      "nearest_return_count": 383,
+      "outside_image": 1,
+      "centre_to_return_px_p50_p95": [
+        1.9271724639397905,
+        7.313698474047436
+      ],
+      "centre_points": 2859,
+      "centre_z_p10_p50_p90_m": [
+        0.2767007864012036,
+        0.31198146824574247,
+        0.3321800120228423
+      ],
+      "original_to_fitted_0_1_255": [
+        [
+          61,
+          0,
+          13
+        ],
+        [
+          282,
+          98,
+          3
+        ],
+        [
+          7,
+          0,
+          560
+        ]
+      ],
+      "plane": [
+        0.007068563234121071,
+        0.013589163060396472,
+        0.1151953878398787
+      ]
+    },
+    {
+      "frame": "004-20.npz",
+      "known": 479,
+      "visible": 543,
+      "unique_features": 262,
+      "mixed_features": 12,
+      "cells_at_mixed_features": 38,
+      "nearest_return_count": 393,
+      "outside_image": 2,
+      "centre_to_return_px_p50_p95": [
+        1.9212043094936697,
+        7.406510612779403
+      ],
+      "centre_points": 2871,
+      "centre_z_p10_p50_p90_m": [
+        0.2719717334993359,
+        0.30818907184576627,
+        0.3291180561201148
+      ],
+      "original_to_fitted_0_1_255": [
+        [
+          74,
+          0,
+          12
+        ],
+        [
+          301,
+          91,
+          1
+        ],
+        [
+          8,
+          1,
+          536
+        ]
+      ],
+      "plane": [
+        0.008054043607816311,
+        0.012572441640906543,
+        0.09184756718450732
+      ]
+    }
+  ]
+}

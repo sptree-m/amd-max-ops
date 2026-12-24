@@ -1,5 +1,5 @@
 """Trusted generic BEV trainer; runs on GPU host, exports static ONNX."""
-import argparse, hashlib, json, random
+import hashlib, json, random
 from pathlib import Path
 import numpy as np
 from .design import Design, build_model
@@ -23,9 +23,68 @@ def check_splits(*groups):
         if seen&hashes:raise ValueError("Cross-split identical image")
         seen.update(hashes)
 
-def train_export(spec, dataset, output, epochs=3, batch=4, device="cuda", seed=42):
+def loss_terms(logits, distance, y, d, class_weights):
+    """Return additive terms. Callers skip fully unlabelled batches."""
     import torch
     import torch.nn.functional as F
+    valid = y != 255
+    if not valid.any():
+        raise ValueError("No known labels")
+    fg = valid & (y > 0)
+    ce = F.cross_entropy(logits, y, ignore_index=255, weight=class_weights)
+    dice = ce.new_zeros(())
+    if fg.any():
+        prob = (1 - logits.softmax(dim=1)[:, 0])[valid]
+        target = fg[valid].to(prob.dtype)
+        dice = 0.5 * (1 - (2 * (prob * target).sum() + 1) /
+                      (prob.sum() + target.sum() + 1))
+    measured = fg & torch.isfinite(d) & (d >= 0)
+    regression = ce.new_zeros(())
+    if measured.any():
+        regression = F.smooth_l1_loss(distance[:, 0][measured] / 30., d[measured] / 30.)
+    return {"ce": ce, "half_dice_loss": dice, "range_loss": regression}
+
+
+def training_model(spec, lut, bev_bn=False):
+    """Optional tiny-sample recipe. No changes to the deployment design."""
+    import torch.nn as nn
+    model = build_model(spec, lut)
+    if bev_bn:
+        layers = []
+        for layer in model.bev_encoder:
+            layers.append(layer)
+            if isinstance(layer, nn.Conv2d):
+                layers.append(nn.BatchNorm2d(layer.out_channels, momentum=0.3))
+        model.bev_encoder = nn.Sequential(*layers)
+        # Keep the initial 15 m bias. Random normalized activations can push
+        # the range head into its inactive ReLU region on small batches.
+        nn.init.zeros_(model.distance[0].weight)
+    return model
+
+
+def fold_bev_bn(model):
+    """Fold running statistics in eval mode and restore original state keys."""
+    import torch.nn as nn
+    from torch.nn.utils.fusion import fuse_conv_bn_eval
+    if model.training:
+        raise ValueError("Fold only in eval mode")
+    layers = []
+    for layer in model.bev_encoder:
+        if isinstance(layer, nn.BatchNorm2d):
+            layers[-1] = fuse_conv_bn_eval(layers[-1], layer)
+        else:
+            layers.append(layer)
+    model.bev_encoder = nn.Sequential(*layers).eval()
+
+
+def training_weights(counts):
+    if not counts.sum():
+        raise ValueError("No known training labels")
+    return np.sqrt(max(counts.max(), 1) / np.maximum(counts, 1)).clip(1, 10)
+
+
+def train_export(spec, dataset, output, epochs=3, batch=4, device="cuda", seed=42, *, bev_bn=False):
+    import torch
     from torch.utils.data import Dataset, DataLoader
     if type(epochs) is not int or type(batch) is not int or min(epochs,batch)<1:raise ValueError("Training bounds")
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
@@ -54,44 +113,44 @@ def train_export(spec, dataset, output, epochs=3, batch=4, device="cuda", seed=4
         with np.load(item,allow_pickle=False) as z:
             mask=z["gt__mask"]
             for c in range(spec.classes):counts[c]+=np.count_nonzero(mask==c)
-    if not counts.sum():raise ValueError("No known training labels")
-    weights=np.sqrt(max(counts.max(),1)/np.maximum(counts,1)).clip(1,10)
+    weights=training_weights(counts)
     class_weights=torch.tensor(weights,dtype=torch.float32,device=device)
-    model=build_model(spec,lut).to(device)
+    model=training_model(spec,lut,bev_bn).to(device)
     optimizer=torch.optim.AdamW(model.parameters(),lr=1e-3)
     def epoch(items,training):
         model.train(training);total=0.;count=0
+        totals = {}
+        updates = 0
         with torch.set_grad_enabled(training):
             for x,y,d in DataLoader(DS(items),batch_size=batch,shuffle=training):
                 x,y,d=x.to(device),y.to(device),d.to(device)
-                cls,p=model(x);p=p[:,0]
-                valid_y=y!=255
-                valid_d=torch.isfinite(d)&(d>=0)&valid_y&(y>0)
-                if not valid_y.any():continue
-                loss=F.cross_entropy(cls,y,ignore_index=255,weight=class_weights)
-                # Foreground overlap term aligns training with the occupancy IoU
-                # gate, while excluding unknown cells. CE still supervises classes.
-                foreground=valid_y&(y>0)
-                if foreground.any():
-                    prob=1-cls.softmax(dim=1)[:,0]
-                    p_fg=prob[valid_y];t_fg=foreground[valid_y].to(p_fg.dtype)
-                    dice=(2*(p_fg*t_fg).sum()+1)/(p_fg.sum()+t_fg.sum()+1)
-                    loss+=0.5*(1-dice)
-                if valid_d.any():loss+=F.smooth_l1_loss(p[valid_d]/30.,d[valid_d]/30.)
+                if not (y != 255).any():
+                    continue
+                terms = loss_terms(*model(x), y, d, class_weights)
+                loss = sum(terms.values())
+                for key, value in terms.items():
+                    totals[key] = totals.get(key, 0.) + value.detach() * len(x)
                 if training:
-                    optimizer.zero_grad();loss.backward();optimizer.step()
+                    optimizer.zero_grad();loss.backward();optimizer.step();updates+=1
                 total+=loss.item()*len(x);count+=len(x)
         if not count or not np.isfinite(total):raise ValueError("Invalid epoch")
-        return total/count
-    best=float("inf");history=[]
+        return total/count, {k: v.item()/count for k,v in totals.items()}, updates
+    best=float("inf");history=[];steps=0
     for e in range(epochs):
-        tr=epoch(train,True);va=epoch(valid,False)
-        history.append({"epoch":e+1,"train_loss":tr,"validation_loss":va})
+        tr,tr_terms,updates=epoch(train,True)
+        va,va_terms,_=epoch(valid,False)
+        steps+=updates
+        history.append({"epoch":e+1,"train_loss":tr,"validation_loss":va,
+                        "train_terms":tr_terms,"validation_terms":va_terms,"steps":steps})
         if va<best:
-            best=va;torch.save(model.state_dict(),output/"weights.pt")
-    model.load_state_dict(torch.load(output/"weights.pt",map_location=device,weights_only=True))
+            best=va;best_epoch=e+1
+            best_state = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
+    model.load_state_dict(best_state)
     model.eval()
+    if bev_bn:
+        fold_bev_bn(model)
+    torch.save(model.state_dict(),output/"weights.pt")
     dummy=torch.zeros(1,spec.cameras,3,spec.image_h,spec.image_w,device=device)
     torch.onnx.export(model,dummy,str(output/"model.onnx"),input_names=["image"],output_names=["logits","distance"],opset_version=17,dynamo=False)
-    (output/"training.json").write_text(json.dumps({"history":history,"design":spec.as_dict(),"device":device,"seed":seed,"class_counts":counts.tolist(),"class_weights":weights.tolist(),"distance_scale_m":30.0},indent=2))
+    (output/"training.json").write_text(json.dumps({"history":history,"best_epoch":best_epoch,"bev_bn":bev_bn,"design":spec.as_dict(),"device":device,"seed":seed,"class_counts":counts.tolist(),"class_weights":weights.tolist(),"distance_scale_m":30.0},indent=2))
     return output/"model.onnx"
